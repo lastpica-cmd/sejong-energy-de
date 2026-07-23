@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SEJONG EYE | 세종청사 에너지 이상탐지</title>
+  <style>
+    :root{
+      --canvas:#f7f5ef;--surface:#ebe6db;--surface-soft:#f1eee6;--line:#ded9cf;
+      --ink:#171917;--body:#3f4542;--muted:#6f7672;
+      --dark:#171b1d;--dark2:#202527;--dark3:#293033;--on-dark:#f7f5ef;
+      --primary:#297d78;--primary2:#1f625e;--primary-soft:#d5e6e2;--coral:#c86f52;
+      --ok:#4f9c6c;--watch:#d0a92d;--warn:#d98235;--critical:#c94b45;--error:#7b61a8;
+      --r:12px;--shadow:0 8px 24px rgba(23,27,29,.08)
+    }
+    *{box-sizing:border-box} body{margin:0;background:var(--canvas);color:var(--ink);font-family:Pretendard,"Noto Sans KR",Inter,system-ui,sans-serif;overflow-x:hidden}
+    button,select,input{font:inherit} button{cursor:pointer}
+    .app{min-height:100vh;display:grid;grid-template-rows:64px auto 1fr}
+    header{display:flex;align-items:center;justify-content:space-between;padding:0 24px;border-bottom:1px solid var(--line);background:rgba(247,245,239,.96);position:sticky;top:0;z-index:30}
+    .brand{display:flex;align-items:center;gap:12px}.brand-mark{width:30px;height:30px;border-radius:10px;background:var(--primary);display:grid;place-items:center;color:white;font-weight:800}.brand h1{font-size:17px;margin:0}.brand small{display:block;color:var(--muted);font-size:11px;margin-top:2px}
+    nav{display:flex;gap:6px}.nav-btn{border:0;background:transparent;padding:9px 12px;border-radius:8px;color:var(--muted)}.nav-btn.active{background:var(--primary-soft);color:var(--primary2);font-weight:700}
+    .statusbar{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:12px}.dot{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 4px rgba(79,156,108,.12)}
+    .overview{padding:20px 24px 16px}.overview-top{display:flex;align-items:end;justify-content:space-between;gap:20px;margin-bottom:14px}.headline h2{font-family:"Noto Serif KR",serif;font-size:26px;font-weight:600;margin:0 0 6px}.headline p{margin:0;color:var(--muted);font-size:13px}.headline strong{color:var(--warn)}
+    .controls{display:flex;gap:8px;flex-wrap:wrap}.btn{height:38px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:white;color:var(--ink)}.btn.primary{background:var(--primary);color:white;border-color:var(--primary)}.btn.coral{background:var(--coral);color:white;border-color:var(--coral)}
+    .kpis{display:grid;grid-template-columns:repeat(6,minmax(130px,1fr));gap:10px}.kpi{background:var(--surface);padding:14px;border-radius:var(--r);border:1px solid rgba(222,217,207,.8);position:relative;overflow:hidden}.kpi::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--primary)}.kpi.warn::before{background:var(--warn)}.kpi.critical::before{background:var(--critical)}.kpi label{display:block;font-size:11px;color:var(--muted);margin-bottom:6px}.kpi strong{font-size:22px;font-variant-numeric:tabular-nums}.kpi small{margin-left:4px;color:var(--muted)}
+    main{padding:0 24px 24px;display:grid;grid-template-columns:minmax(0,1fr) 360px;grid-template-rows:minmax(460px,62vh) 250px;gap:14px}
+    .card{border-radius:var(--r);border:1px solid var(--line);background:white;overflow:hidden}.viewer{position:relative;background:var(--dark);border-color:#2c3335}.viewer canvas{display:block;width:100%;height:100%}.viewer-top,.viewer-bottom{position:absolute;left:16px;right:16px;display:flex;justify-content:space-between;z-index:4;pointer-events:none}.viewer-top{top:14px}.viewer-bottom{bottom:14px;align-items:end}.glass{pointer-events:auto;background:rgba(32,37,39,.82);backdrop-filter:blur(8px);color:var(--on-dark);border:1px solid rgba(255,255,255,.09);border-radius:10px;padding:10px 12px}.crumb{font-size:12px}.crumb b{color:#88c8c2}.legend{display:flex;gap:10px;font-size:11px;color:#c9cfcd}.legend span{display:flex;gap:5px;align-items:center}.legend i{width:8px;height:8px;border-radius:50%;display:inline-block}
+    .view-actions{display:flex;gap:6px}.view-actions button{pointer-events:auto;border:1px solid rgba(255,255,255,.12);background:rgba(32,37,39,.85);color:white;border-radius:8px;padding:8px 10px}
+    .tooltip{position:absolute;display:none;z-index:10;pointer-events:none;background:#202527;color:white;padding:10px 12px;border-radius:8px;font-size:12px;box-shadow:var(--shadow);min-width:150px}.tooltip strong{display:block;margin-bottom:4px}.tooltip em{font-style:normal;color:#94d5cf}
+    .side{display:flex;flex-direction:column}.side-head{padding:16px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}.side-head h3{margin:0;font-size:16px}.badge{font-size:11px;padding:4px 8px;border-radius:999px;background:#fbe5e3;color:var(--critical);font-weight:700}.filters{display:flex;gap:6px;padding:10px 12px;border-bottom:1px solid var(--line);overflow:auto}.filter{border:0;background:var(--surface-soft);color:var(--muted);padding:7px 10px;border-radius:8px;white-space:nowrap}.filter.active{background:var(--primary-soft);color:var(--primary2);font-weight:700}
+    .anomaly-list{padding:10px;overflow:auto;flex:1}.anomaly{border:1px solid var(--line);border-left:4px solid var(--warn);border-radius:10px;padding:12px;margin-bottom:9px;background:#fff;transition:.2s}.anomaly:hover,.anomaly.active{transform:translateY(-1px);box-shadow:var(--shadow);background:#fbfaf7}.anomaly.critical{border-left-color:var(--critical)}.anomaly.watch{border-left-color:var(--watch)}.anomaly-top{display:flex;justify-content:space-between;gap:8px}.anomaly h4{font-size:13px;margin:0 0 5px}.anomaly p{font-size:11px;color:var(--muted);margin:0 0 9px;line-height:1.5}.metric-row{display:flex;justify-content:space-between;font-size:11px}.metric-row strong{color:var(--critical)}
+    .detail{border-top:1px solid var(--line);padding:14px;background:var(--surface-soft)}.detail h4{margin:0 0 8px;font-size:14px}.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}.detail-box{background:white;border:1px solid var(--line);border-radius:8px;padding:9px}.detail-box span{display:block;font-size:10px;color:var(--muted)}.detail-box strong{font-size:16px}.detail p{font-size:11px;line-height:1.55;color:var(--body);margin:0 0 10px}.detail-actions{display:flex;gap:7px}.detail-actions button{flex:1;height:34px;border-radius:8px;border:1px solid var(--line);background:white}.detail-actions .primary{background:var(--primary);color:white;border-color:var(--primary)}
+    .analytics{grid-column:1/-1;display:grid;grid-template-columns:1.55fr 1fr 1fr;gap:14px}.panel{padding:14px 16px}.panel h3{font-size:14px;margin:0 0 10px}.chart-wrap{height:190px}.bars{display:grid;gap:12px}.bar-row{display:grid;grid-template-columns:70px 1fr 54px;gap:8px;align-items:center;font-size:12px}.bar{height:8px;background:var(--surface);border-radius:999px;overflow:hidden}.bar i{display:block;height:100%;background:var(--primary);border-radius:inherit}.bar-row.warn i{background:var(--warn)}.bar-row.critical i{background:var(--critical)}
+    .timeline{display:grid;gap:10px}.timeline-item{display:grid;grid-template-columns:12px 1fr;gap:10px}.timeline-item i{width:10px;height:10px;border-radius:50%;background:var(--primary);margin-top:4px}.timeline-item b{font-size:12px}.timeline-item p{font-size:11px;color:var(--muted);margin:2px 0 0}.saved{background:var(--primary-soft);border:1px solid #bcd9d5;border-radius:10px;padding:12px}.saved strong{font-size:22px;color:var(--primary2)}
+    .toast{position:fixed;right:24px;bottom:24px;background:var(--dark);color:white;padding:12px 16px;border-radius:10px;box-shadow:var(--shadow);transform:translateY(100px);opacity:0;transition:.25s;z-index:99}.toast.show{transform:none;opacity:1}
+    @media(max-width:1100px){.kpis{grid-template-columns:repeat(3,1fr)}main{grid-template-columns:1fr;grid-template-rows:520px auto auto}.analytics{grid-column:auto;grid-template-columns:1fr 1fr}.side{min-height:520px}}
+    @media(max-width:720px){header nav{display:none}.overview-top{align-items:flex-start;flex-direction:column}.kpis{grid-template-columns:repeat(2,1fr)}main{padding:0 12px 18px;grid-template-rows:440px auto auto}.overview{padding:16px 12px}.analytics{grid-template-columns:1fr}.statusbar .clock{display:none}}
+  </style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand"><div class="brand-mark">S</div><div><h1>SEJONG EYE</h1><small>정부세종청사 에너지 통합관제</small></div></div>
+    <nav><button class="nav-btn active">통합관제</button><button class="nav-btn">이상탐지</button><button class="nav-btn">에너지 분석</button><button class="nav-btn">조치이력</button></nav>
+    <div class="statusbar"><span class="dot"></span><span>실시간 연결</span><span class="clock" id="clock"></span></div>
+  </header>
+
+  <section class="overview">
+    <div class="overview-top">
+      <div class="headline"><h2>현재 청사 에너지 상태는 <strong>주의 단계</strong>입니다.</h2><p>15개 동 중 3개 동에서 7건의 이상징후가 탐지되었습니다. 데모 데이터 기준입니다.</p></div>
+      <div class="controls"><button class="btn" id="resetBtn">전체 보기</button><button class="btn primary" id="demoBtn">이상 시나리오 재생</button></div>
+    </div>
+    <div class="kpis">
+      <div class="kpi"><label>현재 사용전력</label><strong id="kpiPower">8,420</strong><small>kW</small></div>
+      <div class="kpi warn"><label>예상 대비</label><strong id="kpiDelta">+12.8</strong><small>%</small></div>
+      <div class="kpi critical"><label>이상징후</label><strong>7</strong><small>건</small></div>
+      <div class="kpi warn"><label>예상 낭비비용</label><strong>184</strong><small>만원/일</small></div>
+      <div class="kpi"><label>오늘 탄소배출</label><strong>3.82</strong><small>tCO₂e</small></div>
+      <div class="kpi"><label>태양광 발전</label><strong>1,146</strong><small>kWh</small></div>
+    </div>
+  </section>
+
+  <main>
+    <section class="card viewer" id="viewer">
+      <div class="viewer-top"><div class="glass crumb">전체 청사 <span>›</span> <b id="selectedLabel">전체 보기</b></div><div class="view-actions"><button id="rotateBtn">자동회전</button><button id="focusBtn">선택 초기화</button></div></div>
+      <div class="viewer-bottom"><div class="glass legend"><span><i style="background:var(--ok)"></i>정상</span><span><i style="background:var(--watch)"></i>관심</span><span><i style="background:var(--warn)"></i>주의</span><span><i style="background:var(--critical)"></i>심각</span></div><div class="glass" style="font-size:11px">마우스: 회전 · 휠: 확대 · 건물 클릭: 상세</div></div>
+      <div class="tooltip" id="tooltip"></div>
+      <div id="threeMount" style="width:100%;height:100%"></div>
+    </section>
+
+    <aside class="card side">
+      <div class="side-head"><h3>오늘의 이상징후</h3><span class="badge">심각 2건</span></div>
+      <div class="filters" id="filters"><button class="filter active" data-filter="all">전체</button><button class="filter" data-filter="HVAC">냉난방</button><button class="filter" data-filter="LIGHT">조명</button><button class="filter" data-filter="POWER">전력</button></div>
+      <div class="anomaly-list" id="anomalyList"></div>
+      <div class="detail" id="detailPanel"></div>
+    </aside>
+
+    <section class="analytics">
+      <article class="card panel"><h3>시간대별 실제·예상 전력</h3><div id="energyChart" class="chart-wrap"></div></article>
+      <article class="card panel"><h3>설비별 사용 비중</h3><div class="bars" id="equipmentBars"></div></article>
+      <article class="card panel"><h3>조치 흐름 및 절감효과</h3><div class="timeline"><div class="timeline-item"><i></i><div><b>19:42 이상 탐지</b><p>6동 7층 냉방전력 예상 대비 53% 증가</p></div></div><div class="timeline-item"><i style="background:var(--warn)"></i><div><b>19:48 담당자 확인</b><p>야간 운전 스케줄 점검 요청</p></div></div><div class="saved"><span style="font-size:11px;color:var(--muted)">예상 절감효과</span><br><strong id="savingValue">186 kWh</strong><div style="font-size:11px;color:var(--body);margin-top:4px">28,400원 · 85kgCO₂e</div></div></div></article>
+    </section>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.166.1/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.166.1/examples/jsm/"}}</script>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const buildings = Array.from({length:15},(_,i)=>({
+  id:`B${String(i+1).padStart(2,'0')}`, name:`${i+1}동`, power:420+Math.round(Math.random()*520), expected:430+Math.round(Math.random()*380), status:'normal'
+}));
+Object.assign(buildings[3],{status:'watch',power:770,expected:650});
+Object.assign(buildings[5],{status:'critical',power:1240,expected:1015});
+Object.assign(buildings[10],{status:'warning',power:910,expected:730});
+
+const anomalies=[
+ {id:'A1',buildingId:'B06',category:'HVAC',severity:'critical',title:'퇴근 후 냉방설비 지속 운전',place:'6동 7층 동측구역',deviation:53,duration:'1시간 24분',actual:124,expected:81,desc:'재실률은 8%이지만 해당 층 전체 냉방이 계속 작동 중입니다.',cause:'냉방 운전 스케줄 종료 실패 또는 구역별 제어 분리 미흡'},
+ {id:'A2',buildingId:'B11',category:'POWER',severity:'warning',title:'휴일 대기전력 증가',place:'11동 전체',deviation:31,duration:'3시간 10분',actual:91,expected:69,desc:'비업무 시간의 기저부하가 최근 7일 평균보다 높습니다.',cause:'상시 가동 장비 증가 또는 분전반 부하 이상'},
+ {id:'A3',buildingId:'B04',category:'LIGHT',severity:'watch',title:'야간 조명 과다 사용',place:'4동 5층',deviation:24,duration:'47분',actual:42,expected:34,desc:'재실 인원이 없는 구역에서 조명 전력이 유지되고 있습니다.',cause:'조명 스케줄 누락 또는 수동 점등 상태 유지'},
+ {id:'A4',buildingId:'B06',category:'HVAC',severity:'warning',title:'공조기 풍량 과다',place:'6동 6층',deviation:36,duration:'52분',actual:88,expected:65,desc:'재실률 대비 공조기 풍량이 과도하게 유지되고 있습니다.',cause:'댐퍼 개도율 또는 운전모드 설정 확인 필요'}
+];
+let selectedAnomaly=anomalies[0], selectedMesh=null, autoRotate=false, demoTimer=null;
+
+function renderAnomalies(filter='all'){
+ const list=document.getElementById('anomalyList');
+ list.innerHTML='';
+ anomalies.filter(a=>filter==='all'||a.category===filter).forEach(a=>{
+  const el=document.createElement('div'); el.className=`anomaly ${a.severity} ${selectedAnomaly.id===a.id?'active':''}`;
+  el.innerHTML=`<div class="anomaly-top"><h4>${a.title}</h4><span class="badge">${a.severity==='critical'?'심각':a.severity==='warning'?'주의':'관심'}</span></div><p>${a.place}<br>${a.desc}</p><div class="metric-row"><span>예상 대비 <strong>+${a.deviation}%</strong></span><span>${a.duration}</span></div>`;
+  el.onclick=()=>selectAnomaly(a); list.appendChild(el);
+ });
+}
+function renderDetail(){
+ const a=selectedAnomaly;
+ document.getElementById('detailPanel').innerHTML=`<h4>${a.place} 상세</h4><div class="detail-grid"><div class="detail-box"><span>실제 사용량</span><strong>${a.actual}kW</strong></div><div class="detail-box"><span>예상 사용량</span><strong>${a.expected}kW</strong></div></div><p><b>탐지 근거:</b> 예상 대비 +${a.deviation}%, 비업무 시간, 재실률 저조<br><b>추정 원인:</b> ${a.cause}</p><div class="detail-actions"><button id="falseBtn">오탐 처리</button><button class="primary" id="actionBtn">현장 확인 요청</button></div>`;
+ document.getElementById('actionBtn').onclick=()=>{showToast(`${a.place} 담당자에게 현장 확인을 요청했습니다.`); document.getElementById('actionBtn').textContent='요청 완료';};
+ document.getElementById('falseBtn').onclick=()=>showToast('오탐 검토 상태로 변경했습니다.');
+}
+function selectAnomaly(a){selectedAnomaly=a;renderAnomalies(document.querySelector('.filter.active').dataset.filter);renderDetail();focusBuilding(a.buildingId);}
+
+document.querySelectorAll('.filter').forEach(b=>b.onclick=()=>{document.querySelectorAll('.filter').forEach(x=>x.classList.remove('active'));b.classList.add('active');renderAnomalies(b.dataset.filter)});
+renderAnomalies();renderDetail();
+
+const mount=document.getElementById('threeMount');
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0x171b1d); scene.fog=new THREE.Fog(0x171b1d,35,90);
+const camera=new THREE.PerspectiveCamera(45,mount.clientWidth/mount.clientHeight,.1,200); camera.position.set(27,23,30);
+const renderer=new THREE.WebGLRenderer({antialias:true}); renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.setSize(mount.clientWidth,mount.clientHeight); renderer.shadowMap.enabled=true; mount.appendChild(renderer.domElement);
+const controls=new OrbitControls(camera,renderer.domElement); controls.enableDamping=true; controls.target.set(0,2,0); controls.maxPolarAngle=Math.PI*.48; controls.minDistance=18; controls.maxDistance=60;
+scene.add(new THREE.HemisphereLight(0xddeeed,0x202627,1.6)); const dl=new THREE.DirectionalLight(0xffffff,2.2); dl.position.set(14,25,10); dl.castShadow=true; scene.add(dl);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(100,100),new THREE.MeshStandardMaterial({color:0x202527,roughness:1})); ground.rotation.x=-Math.PI/2; ground.receiveShadow=true; scene.add(ground);
+const grid=new THREE.GridHelper(100,50,0x3f5555,0x2a3436); grid.position.y=.02; scene.add(grid);
+const group=new THREE.Group(); scene.add(group);
+const raycaster=new THREE.Raycaster(), mouse=new THREE.Vector2(); const meshes=[];
+const colorMap={normal:0x77827f,watch:0xd0a92d,warning:0xd98235,critical:0xc94b45};
+buildings.forEach((b,i)=>{
+ const angle=-Math.PI*.75+(i/14)*Math.PI*1.5, radius=14+(i%3)*1.2;
+ const w=2.4+(i%3)*.35,d=3.2+(i%2)*.35,h=3.2+(i%5)*.65;
+ const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:colorMap[b.status],roughness:.72,metalness:.06,emissive:colorMap[b.status],emissiveIntensity:b.status==='normal'?.02:.16}));
+ mesh.position.set(Math.cos(angle)*radius,h/2,Math.sin(angle)*radius); mesh.rotation.y=-angle+.25; mesh.castShadow=true; mesh.userData=b; group.add(mesh); meshes.push(mesh);
+ if(b.status!=='normal'){
+  const ring=new THREE.Mesh(new THREE.RingGeometry(1.5,1.8,32),new THREE.MeshBasicMaterial({color:colorMap[b.status],transparent:true,opacity:.75,side:THREE.DoubleSide})); ring.rotation.x=-Math.PI/2; ring.position.set(mesh.position.x,h+.45,mesh.position.z); ring.userData.pulse=true; group.add(ring);
+ }
+});
+const center=new THREE.Mesh(new THREE.CylinderGeometry(4,4,.35,48),new THREE.MeshStandardMaterial({color:0x394244,roughness:.8})); center.position.y=.18; center.receiveShadow=true; group.add(center);
+
+function focusBuilding(id){const mesh=meshes.find(m=>m.userData.id===id);if(!mesh)return;selectedMesh=mesh;document.getElementById('selectedLabel').textContent=`${mesh.userData.name} 상세`;const p=mesh.position.clone();controls.target.lerp(p,.45);camera.position.lerp(p.clone().add(new THREE.Vector3(9,9,11)),.35);meshes.forEach(m=>m.material.opacity=m===mesh?1:.28,m.material.transparent=m!==mesh);}
+function resetFocus(){selectedMesh=null;document.getElementById('selectedLabel').textContent='전체 보기';meshes.forEach(m=>{m.material.opacity=1;m.material.transparent=false});controls.target.set(0,2,0);camera.position.set(27,23,30)}
+document.getElementById('resetBtn').onclick=resetFocus;document.getElementById('focusBtn').onclick=resetFocus;
+document.getElementById('rotateBtn').onclick=()=>{autoRotate=!autoRotate;controls.autoRotate=autoRotate;controls.autoRotateSpeed=.8;document.getElementById('rotateBtn').textContent=autoRotate?'회전 중지':'자동회전'};
+renderer.domElement.addEventListener('pointermove',e=>{const r=renderer.domElement.getBoundingClientRect();mouse.x=((e.clientX-r.left)/r.width)*2-1;mouse.y=-((e.clientY-r.top)/r.height)*2+1;raycaster.setFromCamera(mouse,camera);const hit=raycaster.intersectObjects(meshes)[0];const tip=document.getElementById('tooltip');if(hit){const b=hit.object.userData;tip.style.display='block';tip.style.left=(e.clientX-r.left+14)+'px';tip.style.top=(e.clientY-r.top+14)+'px';tip.innerHTML=`<strong>${b.name}</strong>현재전력 <em>${b.power}kW</em><br>예상 대비 ${Math.round((b.power-b.expected)/b.expected*100)}%`;}else tip.style.display='none';});
+renderer.domElement.addEventListener('click',()=>{raycaster.setFromCamera(mouse,camera);const hit=raycaster.intersectObjects(meshes)[0];if(hit){const a=anomalies.find(x=>x.buildingId===hit.object.userData.id);if(a)selectAnomaly(a);else focusBuilding(hit.object.userData.id);}});
+
+let t=0;function animate(){requestAnimationFrame(animate);t+=.02;group.children.forEach(o=>{if(o.userData.pulse){const s=1+Math.sin(t*2)*.12;o.scale.setScalar(s);o.material.opacity=.45+Math.sin(t*2)*.2}});controls.update();renderer.render(scene,camera)}animate();
+addEventListener('resize',()=>{camera.aspect=mount.clientWidth/mount.clientHeight;camera.updateProjectionMatrix();renderer.setSize(mount.clientWidth,mount.clientHeight);energyChart?.resize()});
+
+const hours=['06','08','10','12','14','16','18','20','22','24'];
+const expected=[3900,5600,7100,7600,7900,8050,7700,5400,4100,3600];
+const actual=[4000,5750,7250,7720,8120,8300,8450,6900,5250,3950];
+let energyChart=null;if(window.echarts){energyChart=echarts.init(document.getElementById('energyChart'));energyChart.setOption({grid:{left:42,right:12,top:12,bottom:28},tooltip:{trigger:'axis'},xAxis:{type:'category',data:hours,axisLine:{lineStyle:{color:'#ded9cf'}},axisLabel:{color:'#6f7672'}},yAxis:{type:'value',axisLabel:{color:'#6f7672'},splitLine:{lineStyle:{color:'#eeeae2'}}},series:[{name:'예상',type:'line',data:expected,smooth:true,symbol:'none',lineStyle:{color:'#9aa09d',type:'dashed',width:2}},{name:'실제',type:'line',data:actual,smooth:true,symbol:'none',areaStyle:{color:'rgba(41,125,120,.12)'},lineStyle:{color:'#297d78',width:3},markArea:{itemStyle:{color:'rgba(201,75,69,.08)'},data:[[{xAxis:'20'},{xAxis:'22'}]]}}]});}
+
+document.getElementById('equipmentBars').innerHTML=[['냉난방',52,'critical'],['조명',21,'warn'],['공조',17,''],['기타',10,'']].map(x=>`<div class="bar-row ${x[2]}"><span>${x[0]}</span><div class="bar"><i style="width:${x[1]}%"></i></div><b>${x[1]}%</b></div>`).join('');
+function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2600)}
+function runDemo(){clearInterval(demoTimer);resetFocus();showToast('데모를 시작합니다. 6동 이상징후를 재생합니다.');let step=0;const seq=[()=>{selectAnomaly(anomalies[0]);},()=>{document.getElementById('kpiPower').textContent='8,690';document.getElementById('kpiDelta').textContent='+16.4';showToast('6동 냉방 이상이 탐지되었습니다.');},()=>{document.getElementById('actionBtn')?.click();},()=>{document.getElementById('savingValue').textContent='186 kWh';showToast('조치 완료 시 예상 절감효과를 계산했습니다.');}];seq[0]();demoTimer=setInterval(()=>{step++;if(step>=seq.length){clearInterval(demoTimer);return;}seq[step]();},1700)}
+document.getElementById('demoBtn').onclick=runDemo;
+setInterval(()=>document.getElementById('clock').textContent=new Date().toLocaleString('ko-KR',{hour:'2-digit',minute:'2-digit',second:'2-digit'}),1000);
+focusBuilding('B06');
+</script>
+</body>
+</html>
